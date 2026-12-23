@@ -112,6 +112,12 @@ adb shell am start -n com.example.rokidev/.MainActivity
 
 眼镜上安装需要专用的开发线，并在手机的 Rokid AI App 里打开眼镜的 ADB，步骤见 Rokid 官方文档《裸机开发快速开始》。
 
+## 应用图标
+
+图标是一个圆，左半边是相机光圈的叶片，右半边是人眼的虹膜，中间共用一个圆形的开口：相机与眼睛，正是「用眼睛看到的亮度指导相机曝光」。图形为白色线条配黑色底，与应用内部的镂空界面风格一致。
+
+`art\logo-source.png` 是图标原图，`art\logo-glyph.png` 是去除背景、裁切到圆形外沿后的纯图形。安卓 8 及以上使用分层图标（`mipmap-anydpi-v26`）：黑色底色加居中的图形，系统可以把它裁成圆形或圆角方形，并提供单色版本；更早的系统使用 `mipmap-*` 下各尺寸的圆形图标。
+
 ## 权限与数据
 
 仅声明相机权限，没有网络、麦克风或存储权限。不拍照、不录制、不上传画面；相机画面只送入一个 1×1 像素的透明表面，用于读取曝光元数据，从不显示。本机设置可能由系统备份机制备份。
@@ -119,7 +125,7 @@ adb shell am start -n com.example.rokidev/.MainActivity
 ## 验证与限制
 
 - 1.8 按官方文档重新定义了触摸板操作（双击退出、长按切换优先模式并拦截 AI 助手、双指滑动调节），去掉了镜腿键和长按校准，滑动改为按两键序列识别，默认光圈优先，内容区用满屏幕宽度。
-- 当前 JVM 测试 47 项（`testDebugUnitTest` 通过）；`lintDebug` 与 `lintRelease` 均为 0 错误、12 条既有警告（启动图标属性、AGP/Gradle 版本提示，以及固定方向在 Android 16 上可能被忽略）。
+- 当前 JVM 测试 47 项（`testDebugUnitTest` 通过）；`lintDebug` 与 `lintRelease` 均为 0 错误、5 条既有警告（AGP/Gradle 版本提示，以及固定方向在 Android 16 上可能被忽略）。
 - 模拟器为 Android 12 / API 31、480×640、240 dpi、软件渲染、虚拟后置摄像头，AVD 名 `RokidGlasses`。`connectedDebugAndroidTest` 12 项通过（含模板自带的 `useAppContext`），覆盖：竖屏渲染、无预览与无多余实心面板、测光前无读数、默认光圈优先、长按切换优先模式且光标不动、双指滑动广播调节光圈、双击退出、调节时读数行实时跟随、设置与优先模式在重启后保持。首次进入全屏前需执行 `adb shell settings put secure immersive_mode_confirmations confirmed`，否则系统的沉浸模式确认框会抢走焦点。各状态截图见 `shots\`。
 - 模拟器只能验证信号被应用正确处理，以下三项必须在眼镜上确认：
   1. 长按触摸板切换优先模式时，系统 AI 助手确实没有被唤起。
