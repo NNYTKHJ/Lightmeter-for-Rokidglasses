@@ -1,15 +1,15 @@
-# RokidEV
+# RokidLightmeter
 
-面向 Rokid Glasses（YodaOS-Sprite，Android 12，单绿 480×640 显示）的离线反射式测光表。使用标准 Android Camera2，无 Android XR 或 Rokid 私有运行时依赖；APK 不含原生库。当前版本 **1.8**（`versionCode` 8）。
+面向 Rokid Glasses（YodaOS-Sprite，Android 12，单绿 480×640 显示）的离线反射式测光表。使用标准 Android Camera2，无 Android XR 或 Rokid 私有运行时依赖；APK 不含原生库。当前版本 **1.8.1**（`versionCode` 9）。应用在设备上显示为 `RokidLightmeter`；包名仍是 `com.example.rokidev`，早期版本中它叫「RokidEV 测光表」。
 
 眼镜不显示任何相机画面：窗口是不透明的黑色，所有文字、数字和边框都画成**镂空**（白色描边、内部与背景同色），看过去就像刻在视野里。唯一的实心块是当前优先模式的设置芯片，见下文。
 
 ## 下载与安装
 
-在仓库页面的 **Releases** 中下载对应版本的 APK（文件名形如 `RokidEV-1.8.apk`），然后安装到眼镜或手机：
+在仓库页面的 **Releases** 中下载对应版本的 APK（文件名形如 `RokidLightmeter-1.8.1.apk`），然后安装到眼镜或手机：
 
 ```powershell
-adb install -r RokidEV-1.8.apk
+adb install -r RokidLightmeter-1.8.1.apk
 ```
 
 发行版 APK 使用固定的发布密钥签名，同一密钥签名的后续版本可以直接覆盖安装，不需要先卸载。它与此前的调试版签名不同，从调试版升级时需要先卸载调试版，应用内的设置会随之清空。
@@ -124,6 +124,7 @@ adb shell am start -n com.example.rokidev/.MainActivity
 
 ## 验证与限制
 
+- 1.8.1 换上应用图标（左半光圈叶片、右半虹膜的圆形图案），应用名称改为 `RokidLightmeter`。
 - 1.8 按官方文档重新定义了触摸板操作（双击退出、长按切换优先模式并拦截 AI 助手、双指滑动调节），去掉了镜腿键和长按校准，滑动改为按两键序列识别，默认光圈优先，内容区用满屏幕宽度。
 - 当前 JVM 测试 47 项（`testDebugUnitTest` 通过）；`lintDebug` 与 `lintRelease` 均为 0 错误、5 条既有警告（AGP/Gradle 版本提示，以及固定方向在 Android 16 上可能被忽略）。
 - 模拟器为 Android 12 / API 31、480×640、240 dpi、软件渲染、虚拟后置摄像头，AVD 名 `RokidGlasses`。`connectedDebugAndroidTest` 12 项通过（含模板自带的 `useAppContext`），覆盖：竖屏渲染、无预览与无多余实心面板、测光前无读数、默认光圈优先、长按切换优先模式且光标不动、双指滑动广播调节光圈、双击退出、调节时读数行实时跟随、设置与优先模式在重启后保持。首次进入全屏前需执行 `adb shell settings put secure immersive_mode_confirmations confirmed`，否则系统的沉浸模式确认框会抢走焦点。各状态截图见 `shots\`。

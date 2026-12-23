@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">RokidEV 测光表</string>
+    <string name="app_name">RokidLightmeter</string>
     <string name="slot_meter">测光</string>
     <string name="slot_iso_label">ISO</string>
     <string name="slot_shutter_label">快门</string>
