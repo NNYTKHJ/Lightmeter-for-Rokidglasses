@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">RokidEV 测光表</string>
+    <string name="slot_meter">测光</string>
+    <string name="slot_iso_label">ISO</string>
+    <string name="slot_shutter_label">快门</string>
+    <string name="slot_aperture_label">光圈</string>
+    <string name="slot_compensation_label">曝光补偿</string>
+    <string name="slot_calibration_label">校准</string>
+    <string name="slot_iso_value">%1$d</string>
+    <string name="slot_shutter_value">%1$s</string>
+    <string name="slot_aperture_value">f/%1$s</string>
+    <string name="slot_compensation_value">%1$+.2f</string>
+    <string name="slot_calibration_value">%1$+.2f</string>
+    <string name="hint_keymap">滑动移焦 · 单击进入\n双击退出应用\n长按切换快门/光圈\n双指滑动调光圈或快门</string>
+    <string name="adjust_banner">滑动 · 确定</string>
+    <string name="calibrate_freeze_wait">轻点测光并冻结</string>
+    <string name="calibrate_freeze_ready">轻点冻结 %1$.2f</string>
+    <string name="calibrate_offset">冻结 %1$.2f → %2$.2f</string>
+    <string name="hud_ev_label">EV100</string>
+    <string name="hud_ev_tenths">%1$.1f</string>
+    <string name="hud_ev_empty">EV</string>
+    <string name="hud_pair">%1$s | %2$s</string>
+    <string name="hud_out_of_range">超范围</string>
+    <string name="ready">就绪</string>
+    <string name="camera_warming">测光中</string>
+    <string name="permission_needed">需要相机权限</string>
+    <string name="no_camera">无相机</string>
+    <string name="camera_setup_failed">相机配置失败</string>
+    <string name="metadata_missing">无曝光数据</string>
+    <string name="ae_searching">曝光未收敛</string>
+    <string name="camera_disconnected">相机断开</string>
+    <string name="camera_error">相机不可用</string>
+    <string name="capture_failed">采集失败</string>
+</resources>

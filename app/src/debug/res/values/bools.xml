@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds render the glasses layout on emulators and phones too. -->
+    <bool name="force_glass">true</bool>
+</resources>
