@@ -34,6 +34,15 @@ class GlassOrientationTest {
         assertFalse(GlassOrientation.isRokidGlass(listOf(null, "", "  ")))
     }
 
+    @Test fun glassesPanelSizeIsEnoughWhenIdentitySaysNothing() {
+        assertTrue(GlassOrientation.isGlassesDisplay(480, 640))
+        assertTrue(GlassOrientation.isGlassesDisplay(640, 480))
+        assertFalse(GlassOrientation.isGlassesDisplay(1080, 1920))
+        assertFalse(GlassOrientation.isGlassesDisplay(720, 1280))
+        assertFalse(GlassOrientation.isGlassesDisplay(480, 800))
+        assertFalse(GlassOrientation.isGlassesDisplay(480, 320))
+    }
+
     @Test fun orientationPrefOverridesTheAutomaticChoice() {
         assertEquals(
             ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,

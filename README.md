@@ -4,6 +4,16 @@
 
 眼镜不显示任何相机画面：窗口是不透明的黑色，所有文字、数字和边框都画成**镂空**（白色描边、内部与背景同色），看过去就像刻在视野里。唯一的实心块是当前优先模式的设置芯片，见下文。
 
+## 下载与安装
+
+在仓库页面的 **Releases** 中下载对应版本的 APK（文件名形如 `RokidEV-1.8.apk`），然后安装到眼镜或手机：
+
+```powershell
+adb install -r RokidEV-1.8.apk
+```
+
+发行版 APK 使用固定的发布密钥签名，同一密钥签名的后续版本可以直接覆盖安装，不需要先卸载。它与此前的调试版签名不同，从调试版升级时需要先卸载调试版，应用内的设置会随之清空。
+
 ## 免责声明
 
 本项目是个人制作的曝光**参考工具**，不是经过检定的测光仪器。眼镜相机的曝光参数没有官方标定，读数的绝对准确性取决于用户自行校准；逆光、暗光和明暗反差大的场景都会带来误差。请勿将其用于对曝光精度有严格要求的专业、商业或不可重拍的场合，重要拍摄前请用可信测光表或相机自身的测光结果核对。本软件按「现状」提供，不附带任何形式的保证，作者不对因使用本软件造成的任何损失负责。
@@ -54,7 +64,9 @@ ISO、快门、光圈、曝光补偿、校准和当前的快门/光圈优先模�
 
 信号名称集中在 `GlassKeyMap`，固件不同时可只改那里。
 
-手机和模拟器默认锁定 `landscape`；Rokid 设备在 `MainActivity` 启动时改为 `portrait`（相对横屏逆时针 90°），详见 `GlassOrientation`。Debug 包通过 `src/debug/res/values/bools.xml` 的 `force_glass` 强制使用眼镜布局，方便在模拟器上截图和跑界面测试；release 包按设备判断。
+手机和模拟器默认锁定 `landscape`；Rokid 设备在 `MainActivity` 启动时改为 `portrait`（相对横屏逆时针 90°），详见 `GlassOrientation`。Debug 包通过 `src/debug/res/values/bools.xml` 的 `force_glass` 强制使用眼镜布局，方便在模拟器上截图和跑界面测试。发布版按设备判断：设备的型号信息里含有 `rokid`，或者屏幕实际分辨率正好是 480×640（眼镜的面板尺寸），就使用眼镜布局，否则使用手机布局。
+
+在手机上没有触摸板，但可以直接用手指点击芯片、左右滑动屏幕移动光标，系统的返回键或返回手势等同于双击退出。长按切换优先模式和双指滑动调节依赖眼镜系统发出的专门信号，在手机上不可用。
 
 ## 测光算法
 
@@ -86,7 +98,17 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 adb shell am start -n com.example.rokidev/.MainActivity
 ```
 
-产物：`app\build\outputs\apk\debug\app-debug.apk`，应用 ID：`com.example.rokidev`。这是 Android 调试密钥签名的测试 APK，不是正式发行签名。
+产物：调试版为 `app\build\outputs\apk\debug\app-debug.apk`，使用 Android 调试密钥签名，不是发行签名。
+
+### 构建发行版
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+产物为 `app\build\outputs\apk\release\app-release.apk`。签名信息从仓库之外的一个属性文件读取，密钥不会随源码公开。属性文件的路径默认是 `用户目录\Documents\rokidev-backup\rokidev-signing\keystore.properties`，也可以用环境变量 `ROKIDEV_KEYSTORE_PROPERTIES` 指向其他位置。文件包含四项：`storeFile`（密钥库路径）、`storePassword`、`keyAlias`、`keyPassword`。找不到这个文件时仍能构建，但产出的 APK 没有签名。
+
+发布密钥需要长期保存：丢失后无法再构建可以覆盖安装的新版本，只能卸载重装。
 
 眼镜上安装需要专用的开发线，并在手机的 Rokid AI App 里打开眼镜的 ADB，步骤见 Rokid 官方文档《裸机开发快速开始》。
 
@@ -97,7 +119,7 @@ adb shell am start -n com.example.rokidev/.MainActivity
 ## 验证与限制
 
 - 1.8 按官方文档重新定义了触摸板操作（双击退出、长按切换优先模式并拦截 AI 助手、双指滑动调节），去掉了镜腿键和长按校准，滑动改为按两键序列识别，默认光圈优先，内容区用满屏幕宽度。
-- 当前 JVM 测试 46 项（`testDebugUnitTest` 通过）；`lintDebug` 为 0 错误、12 条既有警告（启动图标属性、AGP/Gradle 版本提示，以及固定方向在 Android 16 上可能被忽略）。
+- 当前 JVM 测试 47 项（`testDebugUnitTest` 通过）；`lintDebug` 与 `lintRelease` 均为 0 错误、12 条既有警告（启动图标属性、AGP/Gradle 版本提示，以及固定方向在 Android 16 上可能被忽略）。
 - 模拟器为 Android 12 / API 31、480×640、240 dpi、软件渲染、虚拟后置摄像头，AVD 名 `RokidGlasses`。`connectedDebugAndroidTest` 12 项通过（含模板自带的 `useAppContext`），覆盖：竖屏渲染、无预览与无多余实心面板、测光前无读数、默认光圈优先、长按切换优先模式且光标不动、双指滑动广播调节光圈、双击退出、调节时读数行实时跟随、设置与优先模式在重启后保持。首次进入全屏前需执行 `adb shell settings put secure immersive_mode_confirmations confirmed`，否则系统的沉浸模式确认框会抢走焦点。各状态截图见 `shots\`。
 - 模拟器只能验证信号被应用正确处理，以下三项必须在眼镜上确认：
   1. 长按触摸板切换优先模式时，系统 AI 助手确实没有被唤起。

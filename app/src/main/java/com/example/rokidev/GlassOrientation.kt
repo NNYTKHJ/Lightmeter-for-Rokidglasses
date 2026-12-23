@@ -37,6 +37,13 @@ internal object GlassOrientation {
     fun isRokidGlass(identity: Iterable<String?>): Boolean =
         identity.any { it?.contains("rokid", ignoreCase = true) == true }
 
+    /**
+     * Fallback for a release build on firmware whose Build fields never say "rokid":
+     * the glasses panel is exactly 480×640, which no common phone or tablet uses.
+     */
+    fun isGlassesDisplay(widthPx: Int, heightPx: Int): Boolean =
+        minOf(widthPx, heightPx) == 480 && maxOf(widthPx, heightPx) == 640
+
     fun activityOrientation(rokidGlass: Boolean): Int =
         if (rokidGlass) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

@@ -18,6 +18,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextPaint
 import android.text.TextUtils
+import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -46,7 +47,20 @@ class MainActivity : Activity() {
     private val preferences by lazy { getSharedPreferences("meter", MODE_PRIVATE) }
     private val glassDevice by lazy {
         resources.getBoolean(R.bool.force_glass) ||
-            GlassOrientation.isRokidGlass(GlassOrientation.deviceIdentity())
+            GlassOrientation.isRokidGlass(GlassOrientation.deviceIdentity()) ||
+            GlassOrientation.isGlassesDisplay(realDisplayWidth(), realDisplayHeight())
+    }
+
+    /** The panel's true size; the resources metrics leave out the system bars. */
+    private fun realDisplayWidth(): Int = realDisplayMetrics().widthPixels
+
+    private fun realDisplayHeight(): Int = realDisplayMetrics().heightPixels
+
+    private fun realDisplayMetrics(): DisplayMetrics {
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
+        return metrics
     }
     private val stripDebounce = StripDebounce()
     private lateinit var camera: MeterCamera
@@ -128,7 +142,7 @@ class MainActivity : Activity() {
             getSharedPreferences("meter", MODE_PRIVATE).getString(KEY_ORIENTATION, null)
         )
         // Glass must be portrait (90° CCW from this landscape lock). Phones stay landscape.
-        if (!GlassOrientation.apply(this, pref, resources.getBoolean(R.bool.force_glass))) {
+        if (!GlassOrientation.apply(this, pref, glassDevice)) {
             // Avoid opening the camera on a frame that is about to be recreated.
             window.decorView.post {
                 if (!isFinishing && !::camera.isInitialized) startInterface()
