@@ -551,7 +551,11 @@ class MainActivity : Activity() {
         paintOverlay()
     }
 
-    /** The aiming aid follows the metering mode; the frame ends just above the readout row. */
+    /**
+     * The aiming aid follows the metering mode; the frame ends just above the readout row.
+     * That row only moves when the adjust row opens, never on a meter key press, because
+     * the status row below it keeps its height (see [showStatusLine]).
+     */
     private fun paintOverlay() {
         if (!::overlay.isInitialized) return
         overlay.mode = nav.meteringMode
@@ -572,7 +576,7 @@ class MainActivity : Activity() {
         setText(adviceView, readoutLine(ev))
         fitAdvice()
         val statusText = if (HudInput.showsStatusLine(status)) getString(status) else null
-        show(statusView, statusText != null)
+        showStatusLine(statusText != null)
         if (statusText != null) setText(statusView, statusText)
         val adjusting = adjustLabel()
         show(adjustView, adjusting != null)
@@ -812,6 +816,17 @@ class MainActivity : Activity() {
         // The stroke is drawn at twice the visible ring width; see [OutlineTextView].
         val outlineView = view as? OutlineTextView ?: return
         outlineView.strokeWidthPx = themeHud.strokePx(px) * outlineView.strokeWeight * 2f
+    }
+
+    /**
+     * The status row keeps its height while empty. It comes and goes with every
+     * reading (`测光中`), and if it collapsed the rows above it, the EV number and
+     * the reference frame would jump on every press of the meter key.
+     */
+    private fun showStatusLine(visible: Boolean) {
+        statusView.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+        // An invisible view still takes clicks; only a shown failure line retries the camera.
+        statusView.isClickable = visible
     }
 
     private fun show(view: View, visible: Boolean) {

@@ -225,6 +225,27 @@ class MeterUiTest {
         onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
     }
 
+    @Test fun theAverageFrameStaysPutWhileTheStatusLineComesAndGoes() {
+        onView(withText(R.string.slot_mode_average_plain)).perform(click())
+        onView(withText(R.string.slot_mode_spot)).perform(click())
+        onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
+        var resting = 0
+        var reserved = 0
+        instrumentation.runOnMainSync {
+            resting = overlay().readoutBottom
+            reserved = textViews(activity.window.decorView)
+                .filter { it.visibility == View.INVISIBLE && it.height > 0 }
+                .sumOf { it.height }
+        }
+        assertTrue("The empty status row keeps its height, otherwise the readout shifts, got $reserved", reserved > 0)
+        onView(withText(R.string.slot_meter)).perform(click())
+        awaitNumericEv()
+        instrumentation.runOnMainSync {
+            assertEquals("The frame is where it was before the meter key", resting, overlay().readoutBottom)
+            assertTrue("The frame still ends above the readout row", requireNotNull(overlay().lastFrame).bottom <= overlay().readoutBottom)
+        }
+    }
+
     private fun overlay(): MeteringOverlayView = activity.findViewById(1002)
 
     private fun overlayShape(): MeteringOverlayView.Shape {
