@@ -177,7 +177,7 @@ class MeterUiTest {
         }
     }
 
-    @Test fun theSpotScaleAndTheAverageFrameSitAboveTheReadoutRow() {
+    @Test fun theSpotScaleIsCentredAndTheAverageFrameIsCentredOnTheScreen() {
         onView(withText(R.string.slot_mode_average_plain)).perform(click())
         onView(withText(R.string.slot_mode_spot)).check(matches(isDisplayed()))
         var scale: ParallaxScale.Layout? = null
@@ -195,19 +195,19 @@ class MeterUiTest {
         onView(withText(R.string.slot_mode_spot)).perform(click())
         onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
         var frame: RectF? = null
-        var readoutBottom = 0
         var viewWidth = 0
+        var viewHeight = 0
         instrumentation.runOnMainSync {
             val overlay = overlay()
             frame = overlay.lastFrame
-            readoutBottom = overlay.readoutBottom
             viewWidth = overlay.width
-            assertEquals("The frame is as wide as the view", viewWidth.toFloat(), overlay.lastFrame?.width() ?: 0f, 0.01f)
+            viewHeight = overlay.height
         }
         val drawn = requireNotNull(frame) { "The reference frame must be drawn in average mode" }
-        assertTrue("The frame ends above the readout row", drawn.bottom <= readoutBottom)
-        assertEquals("The frame is 4:3", drawn.width() * 3f / 4f, drawn.height(), 1f)
-        assertTrue("The frame top stays on screen", drawn.top >= 0f)
+        assertEquals("The frame is as wide as the view", viewWidth.toFloat(), drawn.width(), 0.01f)
+        assertEquals("The frame is 4:3", drawn.width() * 3f / 4f, drawn.height(), 0.01f)
+        assertEquals("The frame's centre is the screen's centre", viewHeight / 2f, drawn.centerY(), 0.01f)
+        assertEquals("The frame's centre is the screen's centre", viewWidth / 2f, drawn.centerX(), 0.01f)
         assertTrue(viewWidth > 0)
     }
 
@@ -225,24 +225,33 @@ class MeterUiTest {
         onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
     }
 
-    @Test fun theAverageFrameStaysPutWhileTheStatusLineComesAndGoes() {
+    @Test fun theAverageFrameStaysPutWhileTheWorkingLineShowsAtTheTop() {
         onView(withText(R.string.slot_mode_average_plain)).perform(click())
         onView(withText(R.string.slot_mode_spot)).perform(click())
         onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
-        var resting = 0
-        var reserved = 0
-        instrumentation.runOnMainSync {
-            resting = overlay().readoutBottom
-            reserved = textViews(activity.window.decorView)
-                .filter { it.visibility == View.INVISIBLE && it.height > 0 }
-                .sumOf { it.height }
-        }
-        assertTrue("The empty status row keeps its height, otherwise the readout shifts, got $reserved", reserved > 0)
+        var resting: RectF? = null
+        instrumentation.runOnMainSync { resting = RectF(requireNotNull(overlay().lastFrame)) }
         onView(withText(R.string.slot_meter)).perform(click())
+        // The working line only shows until the camera answers; catch it while it is still up.
+        val deadline = System.currentTimeMillis() + 2000
+        while (System.currentTimeMillis() < deadline) {
+            var shown = false
+            instrumentation.runOnMainSync {
+                val line = textViews(activity.window.decorView).firstOrNull {
+                    it.isShown && it.text.toString() == context.getString(R.string.camera_warming)
+                }
+                if (line != null) {
+                    shown = true
+                    assertTrue("The working line sits above the frame, got ${line.bottom} vs ${overlay().lastFrame?.top}",
+                        line.bottom <= requireNotNull(overlay().lastFrame).top)
+                }
+            }
+            if (shown) break
+            Thread.sleep(50)
+        }
         awaitNumericEv()
         instrumentation.runOnMainSync {
-            assertEquals("The frame is where it was before the meter key", resting, overlay().readoutBottom)
-            assertTrue("The frame still ends above the readout row", requireNotNull(overlay().lastFrame).bottom <= overlay().readoutBottom)
+            assertEquals("The frame is where it was before the meter key", resting, overlay().lastFrame)
         }
     }
 

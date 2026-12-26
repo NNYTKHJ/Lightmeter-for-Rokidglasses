@@ -14,9 +14,9 @@ import java.util.Locale
  * reference frame in average mode, nothing in average mode without the frame.
  * Like the rest of the HUD, lines are white and text is hollow.
  *
- * It sits over the readout rows, so the frame's bottom edge is given as
- * [readoutBottom] (the bottom of the readout row in this view's coordinates)
- * rather than guessed from the view height.
+ * The frame is centred on the display, so it never depends on where the readout rows
+ * happen to be, and nothing moves it when a reading is taken.
+ *
  */
 internal class MeteringOverlayView(context: Context) : View(context) {
     enum class Shape { SCALE, FRAME, NONE }
@@ -30,14 +30,6 @@ internal class MeteringOverlayView(context: Context) : View(context) {
 
     var mode: MeteringMode = MeteringMode.SPOT
         set(value) {
-            field = value
-            invalidate()
-        }
-
-    /** Bottom of the readout row in this view's coordinates; the frame ends just above it. */
-    var readoutBottom: Int = 0
-        set(value) {
-            if (field == value) return
             field = value
             invalidate()
         }
@@ -115,15 +107,14 @@ internal class MeteringOverlayView(context: Context) : View(context) {
         textPaint.textAlign = Paint.Align.CENTER
     }
 
-    /** A 4:3 dashed frame as wide as the view, ending just above the readout row. */
+    /** A 4:3 dashed frame as wide as the view, centred on the display. */
     private fun drawFrame(canvas: Canvas) {
         val s = ParallaxScale.scaleFor(width, height)
         if (s <= 0f) return
         val frameWidth = width.toFloat()
         val frameHeight = frameWidth * 3f / 4f
-        val bottom = (readoutBottom.takeIf { it > 0 } ?: height).toFloat() - FRAME_GAP * s
-        val top = (bottom - frameHeight).coerceAtLeast(0f)
-        val frame = RectF(0f, top, frameWidth, bottom)
+        val middle = height / 2f
+        val frame = RectF(0f, middle - frameHeight / 2f, frameWidth, middle + frameHeight / 2f)
         lastFrame = frame
 
         linePaint.strokeWidth = ParallaxScale.LINE_WIDTH * s
@@ -150,8 +141,4 @@ internal class MeteringOverlayView(context: Context) : View(context) {
         canvas.drawText(text, x, y, textPaint)
     }
 
-    private companion object {
-        /** Clearance between the frame's bottom edge and the readout row, in reference pixels. */
-        const val FRAME_GAP = 2f
-    }
 }

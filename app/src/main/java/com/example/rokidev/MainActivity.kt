@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     private var contentWidth = 0
     private lateinit var adjustView: OutlineTextView
     private lateinit var statusView: OutlineTextView
+    private lateinit var topBar: LinearLayout
     private lateinit var chipRow: LinearLayout
     private lateinit var scrim: View
     private var chips: List<Chip> = emptyList()
@@ -346,7 +347,7 @@ class MainActivity : Activity() {
             strokeWeight = FINE_TEXT
             setOnClickListener { if (HudInput.isCameraFailure(status)) retryCamera() }
         }
-        listOf(adviceView, adjustView, statusView).forEach { addReadout(hud, it) }
+        listOf(adviceView, adjustView).forEach { addReadout(hud, it) }
         chipRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         hud.addView(chipRow, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
         rootView.addView(hud, FrameLayout.LayoutParams(-1, -1))
@@ -372,7 +373,13 @@ class MainActivity : Activity() {
                 if (height > 0) armHintDismiss()
             }
         }
-        rootView.addView(hintView, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        // The working and failure lines sit at the very top, above the aiming aids, and the
+        // key tip follows them. Neither is part of the readout block at the bottom, so they
+        // can never push the EV row or the reference frame around.
+        topBar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        topBar.addView(statusView, LinearLayout.LayoutParams(-1, 1))
+        topBar.addView(hintView, LinearLayout.LayoutParams(-1, -2))
+        rootView.addView(topBar, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
 
         chips = HudInput.slots.map { slot ->
             val label = outline().apply {
@@ -551,18 +558,11 @@ class MainActivity : Activity() {
         paintOverlay()
     }
 
-    /**
-     * The aiming aid follows the metering mode; the frame ends just above the readout row.
-     * That row only moves when the adjust row opens, never on a meter key press, because
-     * the status row below it keeps its height (see [showStatusLine]).
-     */
+    /** The aiming aid follows the metering mode. The frame is centred on the display, so it never moves. */
     private fun paintOverlay() {
         if (!::overlay.isInitialized) return
         overlay.mode = nav.meteringMode
         show(overlay, nav.meteringMode != MeteringMode.AVERAGE_PLAIN)
-        if (::adviceView.isInitialized && adviceView.height > 0) {
-            overlay.readoutBottom = hud.top + adviceView.bottom
-        }
     }
 
     /** Numbers and status only. Fixed-height rows so a new reading does not relayout the HUD. */
@@ -576,7 +576,7 @@ class MainActivity : Activity() {
         setText(adviceView, readoutLine(ev))
         fitAdvice()
         val statusText = if (HudInput.showsStatusLine(status)) getString(status) else null
-        showStatusLine(statusText != null)
+        show(statusView, statusText != null)
         if (statusText != null) setText(statusView, statusText)
         val adjusting = adjustLabel()
         show(adjustView, adjusting != null)
@@ -732,12 +732,12 @@ class MainActivity : Activity() {
             hud.paddingRight != safeH || hud.paddingBottom != safeV) {
             hud.setPadding(safeH, safeV, safeH, safeV)
         }
-        val hintParams = hintView.layoutParams as FrameLayout.LayoutParams
+        val hintParams = topBar.layoutParams as FrameLayout.LayoutParams
         if (hintParams.leftMargin != safeH || hintParams.topMargin != safeV) {
             hintParams.leftMargin = safeH
             hintParams.rightMargin = safeH
             hintParams.topMargin = safeV
-            hintView.layoutParams = hintParams
+            topBar.layoutParams = hintParams
         }
         applyTypeScale(width - safeH * 2, height - safeV * 2)
     }
@@ -816,17 +816,6 @@ class MainActivity : Activity() {
         // The stroke is drawn at twice the visible ring width; see [OutlineTextView].
         val outlineView = view as? OutlineTextView ?: return
         outlineView.strokeWidthPx = themeHud.strokePx(px) * outlineView.strokeWeight * 2f
-    }
-
-    /**
-     * The status row keeps its height while empty. It comes and goes with every
-     * reading (`测光中`), and if it collapsed the rows above it, the EV number and
-     * the reference frame would jump on every press of the meter key.
-     */
-    private fun showStatusLine(visible: Boolean) {
-        statusView.visibility = if (visible) View.VISIBLE else View.INVISIBLE
-        // An invisible view still takes clicks; only a shown failure line retries the camera.
-        statusView.isClickable = visible
     }
 
     private fun show(view: View, visible: Boolean) {
