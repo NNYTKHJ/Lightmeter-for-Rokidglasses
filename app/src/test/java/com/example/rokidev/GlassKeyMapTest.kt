@@ -71,6 +71,8 @@ class GlassKeyMapTest {
         assertEquals(-1, GlassKeyMap.twoFingerDelta("com.android.action.ACTION_TWO_FINGER_SWIPE_BACK"))
         assertNull(GlassKeyMap.twoFingerDelta("com.android.action.ACTION_SPRITE_BUTTON_CLICK"))
         assertNull(GlassKeyMap.twoFingerDelta("com.android.action.ACTION_SPRITE_BUTTON_LONG_PRESS"))
+        // The app has to hear the assistant broadcast before the system does to abort it.
+        assertTrue(GlassKeyMap.RECEIVER_PRIORITY > 0)
     }
 
     @Test fun burstOfTouchEventsCountsOnce() {

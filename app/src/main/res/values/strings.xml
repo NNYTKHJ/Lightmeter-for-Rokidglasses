@@ -1,10 +1,13 @@
 <resources>
     <string name="app_name">RokidLightmeter</string>
     <string name="slot_meter">测光</string>
+    <string name="slot_mode_spot">点测</string>
+    <string name="slot_mode_average">平均</string>
+    <string name="slot_mode_average_plain">无框</string>
     <string name="slot_iso_label">ISO</string>
     <string name="slot_shutter_label">快门</string>
     <string name="slot_aperture_label">光圈</string>
-    <string name="slot_compensation_label">曝光补偿</string>
+    <string name="slot_compensation_label">补偿</string>
     <string name="slot_calibration_label">校准</string>
     <string name="slot_iso_value">%1$d</string>
     <string name="slot_shutter_value">%1$s</string>

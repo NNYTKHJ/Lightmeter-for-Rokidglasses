@@ -8,13 +8,49 @@ import org.junit.Test
 
 class HudInputTest {
     private val order = listOf(
-        MainSlot.METER, MainSlot.ISO, MainSlot.SHUTTER, MainSlot.APERTURE,
+        MainSlot.METER, MainSlot.METERING_MODE, MainSlot.ISO, MainSlot.SHUTTER, MainSlot.APERTURE,
         MainSlot.COMPENSATION, MainSlot.CALIBRATION
     )
 
-    @Test fun rowIsMeterIsoShutterApertureCompensationCalibration() {
+    @Test fun rowIsMeterModeIsoShutterApertureCompensationCalibration() {
         assertEquals(order, HudInput.slots)
         assertEquals(order.size, HudInput.slots.toSet().size)
+        assertEquals(order.size, HudTypeScale.CHIP_COUNT)
+    }
+
+    @Test fun meteringModeStartsAtSpotAndCyclesOnEveryTap() {
+        assertEquals(MeteringMode.SPOT, HudNav().meteringMode)
+        val index = order.indexOf(MainSlot.METERING_MODE)
+        var nav = HudNav(mainIndex = index)
+        val seen = mutableListOf(nav.meteringMode)
+        repeat(3) {
+            val tapped = HudInput.onStrip(nav, 0)
+            assertTrue("A mode tap saves the setting", tapped.persist)
+            assertFalse("A mode tap does not meter", tapped.meter)
+            assertNull("A mode tap opens no adjust session", tapped.nav.adjusting)
+            assertEquals("A mode tap keeps the ring on the chip", index, tapped.nav.mainIndex)
+            assertEquals(Priority.APERTURE, tapped.nav.priority)
+            nav = tapped.nav
+            seen += nav.meteringMode
+        }
+        assertEquals(
+            listOf(MeteringMode.SPOT, MeteringMode.AVERAGE, MeteringMode.AVERAGE_PLAIN, MeteringMode.SPOT), seen
+        )
+        assertEquals(MeteringMode.AVERAGE_PLAIN, MeteringMode.AVERAGE.next())
+        assertEquals(MeteringMode.SPOT, MeteringMode.AVERAGE_PLAIN.next())
+    }
+
+    @Test fun eachMeteringModeDrawsItsOwnAid() {
+        assertTrue(MeteringMode.SPOT.showsScale)
+        assertFalse(MeteringMode.SPOT.showsFrame)
+        assertFalse(MeteringMode.AVERAGE.showsScale)
+        assertTrue(MeteringMode.AVERAGE.showsFrame)
+        assertFalse(MeteringMode.AVERAGE_PLAIN.showsScale)
+        assertFalse(MeteringMode.AVERAGE_PLAIN.showsFrame)
+        assertEquals(
+            listOf(R.string.slot_mode_spot, R.string.slot_mode_average, R.string.slot_mode_average_plain),
+            MeteringMode.entries.map { it.labelRes }
+        )
     }
 
     @Test fun cameraFailureStatusesStayOffTheFocusRow() {
@@ -43,7 +79,9 @@ class HudInputTest {
     @Test fun swipeMovesFocusAndWrapsAcrossTheRow() {
         val fromMeter = HudInput.onStrip(HudNav(mainIndex = 0), 1)
         assertEquals(1, fromMeter.nav.mainIndex)
-        assertEquals(MainSlot.ISO, HudInput.slots[fromMeter.nav.mainIndex])
+        assertEquals(MainSlot.METERING_MODE, HudInput.slots[fromMeter.nav.mainIndex])
+        val toIso = HudInput.onStrip(HudNav(mainIndex = 1), 1)
+        assertEquals(MainSlot.ISO, HudInput.slots[toIso.nav.mainIndex])
         val wrapped = HudInput.onStrip(HudNav(mainIndex = 0), -1)
         assertEquals(HudInput.slots.lastIndex, wrapped.nav.mainIndex)
         assertEquals(MainSlot.CALIBRATION, HudInput.slots[wrapped.nav.mainIndex])

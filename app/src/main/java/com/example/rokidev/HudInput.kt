@@ -5,8 +5,28 @@ import kotlin.math.roundToInt
 /** Which setting the wearer is shooting with. It decides what the readout line recommends. */
 internal enum class Priority { NONE, SHUTTER, APERTURE }
 
+/**
+ * How much of the frame the camera meters, and what the HUD draws to help aim:
+ * a spot with a parallax scale, the centre third with a reference frame, or the
+ * same centre third with nothing drawn.
+ */
+internal enum class MeteringMode {
+    SPOT, AVERAGE, AVERAGE_PLAIN;
+
+    /** A tap on the mode chip cycles spot → average → average without frame → spot. */
+    fun next(): MeteringMode = entries[(ordinal + 1) % entries.size]
+
+    val showsScale: Boolean get() = this == SPOT
+    val showsFrame: Boolean get() = this == AVERAGE
+    val labelRes: Int get() = when (this) {
+        SPOT -> R.string.slot_mode_spot
+        AVERAGE -> R.string.slot_mode_average
+        AVERAGE_PLAIN -> R.string.slot_mode_average_plain
+    }
+}
+
 /** Main-row slots, left to right. */
-internal enum class MainSlot { METER, ISO, SHUTTER, APERTURE, COMPENSATION, CALIBRATION }
+internal enum class MainSlot { METER, METERING_MODE, ISO, SHUTTER, APERTURE, COMPENSATION, CALIBRATION }
 
 internal enum class AdjustField { ISO, SHUTTER, APERTURE, COMPENSATION, CALIBRATION }
 
@@ -15,6 +35,7 @@ internal enum class CalibratePhase { FREEZE, OFFSET }
 
 internal data class HudNav(
     val priority: Priority = Priority.APERTURE,
+    val meteringMode: MeteringMode = MeteringMode.SPOT,
     val mainIndex: Int = 0,
     val adjusting: AdjustField? = null,
     val calibratePhase: CalibratePhase = CalibratePhase.FREEZE,
@@ -149,6 +170,10 @@ internal object HudInput {
         if (delta != 0) return HudResult(nav.copy(mainIndex = wrap(nav.mainIndex, delta, slots.size)))
         return when (slots[nav.mainIndex.coerceIn(0, slots.lastIndex)]) {
             MainSlot.METER -> HudResult(nav, meter = true)
+            // The mode chip cycles on the tap itself: no adjust session, no confirm.
+            MainSlot.METERING_MODE -> HudResult(
+                nav.copy(meteringMode = nav.meteringMode.next()), persist = true
+            )
             MainSlot.CALIBRATION -> HudResult(enterCalibration(nav))
             MainSlot.ISO -> HudResult(syncFocus(nav.copy(adjusting = AdjustField.ISO)))
             MainSlot.SHUTTER -> HudResult(syncFocus(

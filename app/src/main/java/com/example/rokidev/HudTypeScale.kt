@@ -17,7 +17,7 @@ internal object HudTypeScale {
     const val FOCUS_STROKE = 0.020f
     const val ADJUST_STROKE = 0.026f
     const val IDLE_STROKE = 0.003f
-    const val CHIP_COUNT = 6
+    const val CHIP_COUNT = 7
 
     /** The readout row is always present; the other two come and go. */
     fun fixedFraction(adjust: Boolean, status: Boolean): Float {

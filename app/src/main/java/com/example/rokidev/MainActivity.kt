@@ -90,6 +90,8 @@ class MainActivity : Activity() {
     private lateinit var themeHud: HudTheme
     private lateinit var rootView: FrameLayout
     private lateinit var hud: LinearLayout
+    /** The parallax scale or reference frame, over the rows and under the hint scrim. */
+    private lateinit var overlay: MeteringOverlayView
     private var buttonsRegistered = false
     private var touchSlop = 24
     private var touchDownX = 0f
@@ -184,13 +186,17 @@ class MainActivity : Activity() {
         nav = nav.copy(priority = Priority.entries.firstOrNull {
             it.name == preferences.getString("priority", Priority.APERTURE.name)
         }?.takeIf { it != Priority.NONE } ?: Priority.APERTURE)
+        nav = nav.copy(meteringMode = MeteringMode.entries.firstOrNull {
+            it.name == preferences.getString(KEY_MODE, MeteringMode.SPOT.name)
+        } ?: MeteringMode.SPOT)
     }
 
     private fun saveSettings() {
         preferences.edit().putInt("iso", iso).putFloat("shutter", selectedShutter.toFloat())
             .putFloat("aperture", aperture.toFloat()).putInt("compensation", compensationSteps)
             .putFloat("calibration", calibration.toFloat())
-            .putString("priority", nav.priority.name).apply()
+            .putString("priority", nav.priority.name)
+            .putString(KEY_MODE, nav.meteringMode.name).apply()
     }
 
     @Suppress("DEPRECATION")
@@ -262,7 +268,7 @@ class MainActivity : Activity() {
         reading = null
         status = R.string.camera_warming
         render()
-        camera.measure()
+        camera.measure(nav.meteringMode)
     }
 
     private fun maybeShowHint() {
@@ -344,6 +350,11 @@ class MainActivity : Activity() {
         chipRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         hud.addView(chipRow, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
         rootView.addView(hud, FrameLayout.LayoutParams(-1, -1))
+        overlay = MeteringOverlayView(this).apply {
+            id = OVERLAY_ID
+            theme = themeHud
+        }
+        rootView.addView(overlay, FrameLayout.LayoutParams(-1, -1))
 
         scrim = View(this).apply {
             visibility = View.GONE
@@ -460,6 +471,10 @@ class MainActivity : Activity() {
         if (!glassDevice || buttonsRegistered) return
         val filter = IntentFilter().apply {
             GlassKeyMap.broadcasts.forEach { addAction(it) }
+            // The assistant is started by a system receiver of the same broadcast. An
+            // ordered broadcast reaches receivers by priority, so the app has to sit
+            // above it to abort the press before the assistant opens.
+            priority = GlassKeyMap.RECEIVER_PRIORITY
         }
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(glassGestureReceiver, filter, RECEIVER_EXPORTED)
@@ -533,6 +548,17 @@ class MainActivity : Activity() {
         paintChrome()
         paintReadout()
         renderChips()
+        paintOverlay()
+    }
+
+    /** The aiming aid follows the metering mode; the frame ends just above the readout row. */
+    private fun paintOverlay() {
+        if (!::overlay.isInitialized) return
+        overlay.mode = nav.meteringMode
+        show(overlay, nav.meteringMode != MeteringMode.AVERAGE_PLAIN)
+        if (::adviceView.isInitialized && adviceView.height > 0) {
+            overlay.readoutBottom = hud.top + adviceView.bottom
+        }
     }
 
     /** Numbers and status only. Fixed-height rows so a new reading does not relayout the HUD. */
@@ -622,6 +648,7 @@ class MainActivity : Activity() {
 
     private fun chipLabel(slot: MainSlot): String = when (slot) {
         MainSlot.METER -> getString(R.string.slot_meter)
+        MainSlot.METERING_MODE -> getString(nav.meteringMode.labelRes)
         MainSlot.ISO -> getString(R.string.slot_iso_label)
         MainSlot.SHUTTER -> getString(R.string.slot_shutter_label)
         MainSlot.APERTURE -> getString(R.string.slot_aperture_label)
@@ -631,6 +658,7 @@ class MainActivity : Activity() {
 
     private fun chipValue(slot: MainSlot): String? = when (slot) {
         MainSlot.METER -> null
+        MainSlot.METERING_MODE -> null
         MainSlot.ISO -> getString(R.string.slot_iso_value, iso)
         MainSlot.SHUTTER -> getString(R.string.slot_shutter_value, ExposureMath.formatShutter(selectedShutter, compact = true))
         MainSlot.APERTURE -> getString(R.string.slot_aperture_value, ExposureMath.formatAperture(aperture).removePrefix("f/"))
@@ -721,16 +749,14 @@ class MainActivity : Activity() {
         val hintPx = fitPx(contentH * HudTypeScale.HINT, contentW.toFloat(), "滑动移焦 · 轻点进入")
         setTextPx(hintView, hintPx)
         val chipW = contentW / HudTypeScale.CHIP_COUNT.toFloat() - dp(8)
-        // Labels fit by glyph count; the four-character one is condensed below, not truncated.
+        // Every label is two or three glyphs, so one size fits them all; values are
+        // fitted to the widest one so nothing is ellipsized.
         chipLabelPx = fitPx(chipH * HudTypeScale.CHIP_LABEL, chipW, "快门")
         chipValuePx = fitPx(chipH * HudTypeScale.CHIP_VALUE, chipW, "1/8000")
         chipRowHeight = chipH
         chips.forEach { chip ->
-            val condensed = chip.slot == MainSlot.COMPENSATION
-            val labelPx = if (condensed) fitPx(chipLabelPx * 1.25f, chipW * 0.82f / LABEL_CONDENSE, "曝光补偿")
-            else chipLabelPx
-            chip.label.textScaleX = if (condensed) LABEL_CONDENSE else 1f
-            setTextPx(chip.label, labelPx)
+            chip.label.textScaleX = 1f
+            setTextPx(chip.label, chipLabelPx)
             setTextPx(chip.value, chipValuePx)
             val params = chip.box.layoutParams as? LinearLayout.LayoutParams ?: return@forEach
             if (params.height != chipH) {
@@ -802,10 +828,11 @@ class MainActivity : Activity() {
     companion object {
         private const val CAMERA_REQUEST = 10
         private const val PREVIEW_ID = 1001
+        private const val OVERLAY_ID = 1002
         private const val KEY_HINT = "keymap_hint_seen_v2"
         private const val KEY_ORIENTATION = "orientation_pref"
+        private const val KEY_MODE = "metering_mode"
         private const val HINT_MS = 3000L
-        private const val LABEL_CONDENSE = 0.6f
         private const val FINE_TEXT = 0.65f
         private const val LONG_PRESS_DEBOUNCE_MS = 600L
     }

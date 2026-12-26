@@ -38,13 +38,14 @@ class MeterCamera(
     private companion object {
         /** Camera open plus AE settle can take a while on a cold start. */
         const val OPEN_GRACE_MS = 2500L
-        const val CENTER_FRACTION = 1.0 / 3.0
         const val TAG = "MeterCamera"
     }
 
     private val handler = Handler(Looper.getMainLooper())
     private val manager = activity.getSystemService(CameraManager::class.java)
     private val sampler = MeterSampler()
+    /** The shape of the AE region for the run in progress; see [MeteringArea]. */
+    private var meteringFraction = MeteringArea.AVERAGE_FRACTION
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var surface: Surface? = null
@@ -63,9 +64,13 @@ class MeterCamera(
         surfaceView.surfaceTextureListener = this
     }
 
-    /** Starts a metering run. A run already in progress is left alone. */
-    fun measure() {
+    /**
+     * Starts a metering run over the [mode]'s share of the frame. A run already in
+     * progress is left alone, so a tap that only changes the mode never restarts the camera.
+     */
+    internal fun measure(mode: MeteringMode) {
         if (measuring) return
+        meteringFraction = MeteringArea.fraction(mode)
         if (activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             onStatus(R.string.permission_needed)
             return
@@ -219,10 +224,9 @@ class MeterCamera(
             }
             val maxRegions = info.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AE) ?: 0
             if (maxRegions > 0) {
-                val width = (size.width * CENTER_FRACTION).toInt().coerceAtLeast(1)
-                val height = (size.height * CENTER_FRACTION).toInt().coerceAtLeast(1)
+                val area = MeteringArea.centered(size.width, size.height, meteringFraction)
                 set(CaptureRequest.CONTROL_AE_REGIONS, arrayOf(MeteringRectangle(
-                    (size.width - width) / 2, (size.height - height) / 2, width, height, 1
+                    area.left, area.top, area.width, area.height, 1
                 )))
             }
         }.build()

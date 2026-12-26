@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.RectF
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import android.view.View
@@ -137,6 +138,105 @@ class MeterUiTest {
         awaitNumericEv()
         key(KeyEvent.KEYCODE_PROG_BLUE)
         assertChipFilled(MainSlot.APERTURE, filled = true)
+    }
+
+    @Test fun longPressBroadcastSwapsPriorityToo() {
+        onView(withText(R.string.slot_meter)).perform(click())
+        broadcast("com.android.action.ACTION_AI_START")
+        assertChipFilled(MainSlot.SHUTTER, filled = true)
+        // One press arrives as both a key and a broadcast and counts once inside 600 ms.
+        Thread.sleep(700)
+        broadcast("com.android.action.ACTION_AI_START")
+        assertChipFilled(MainSlot.APERTURE, filled = true)
+    }
+
+    @Test fun tappingTheModeChipCyclesSpotAverageAndPlainWithoutAdjusting() {
+        onView(withText(R.string.slot_mode_spot)).check(matches(isDisplayed()))
+        onView(withText(R.string.slot_compensation_label)).check(matches(isDisplayed()))
+        assertEquals(MeteringOverlayView.Shape.SCALE, overlayShape())
+        assertTrue(overlayShown())
+
+        onView(withText(R.string.slot_mode_spot)).perform(click())
+        onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
+        onView(withText(R.string.slot_mode_spot)).check(doesNotExist())
+        assertEquals(MeteringOverlayView.Shape.FRAME, overlayShape())
+        assertTrue(overlayShown())
+
+        onView(withText(R.string.slot_mode_average)).perform(click())
+        onView(withText(R.string.slot_mode_average_plain)).check(matches(isDisplayed()))
+        onView(withText(R.string.slot_mode_average)).check(doesNotExist())
+        assertEquals(MeteringOverlayView.Shape.NONE, overlayShape())
+        assertFalse("No frame is drawn in the third mode", overlayShown())
+
+        onView(withText(R.string.slot_mode_average_plain)).perform(click())
+        onView(withText(R.string.slot_mode_spot)).check(matches(isDisplayed()))
+        assertEquals(MeteringOverlayView.Shape.SCALE, overlayShape())
+        assertTrue(overlayShown())
+        instrumentation.runOnMainSync {
+            assertFalse("A mode tap must not open an adjust session", adjustBanner())
+        }
+    }
+
+    @Test fun theSpotScaleAndTheAverageFrameSitAboveTheReadoutRow() {
+        var scale: ParallaxScale.Layout? = null
+        var centreX = 0f
+        var frame: RectF? = null
+        var readoutBottom = 0
+        var viewWidth = 0
+        instrumentation.runOnMainSync {
+            val overlay = overlay()
+            scale = overlay.lastScale
+            centreX = overlay.width / 2f
+            viewWidth = overlay.width
+        }
+        val layout = requireNotNull(scale) { "The spot scale must be drawn on launch" }
+        assertEquals("The centre dot sits in the middle of the frame", centreX, layout.centre.x, 0.01f)
+        assertTrue("The nearest tick is up and to the left of the dot", layout.nearest.x < layout.centre.x && layout.nearest.y < layout.centre.y)
+        assertTrue("The nearest tick stays inside the frame", layout.nearest.x > 0f && layout.nearest.y > 0f)
+
+        onView(withText(R.string.slot_mode_spot)).perform(click())
+        onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
+        instrumentation.runOnMainSync {
+            val overlay = overlay()
+            frame = overlay.lastFrame
+            readoutBottom = overlay.readoutBottom
+            assertEquals("The frame is as wide as the view", overlay.width.toFloat(), overlay.lastFrame?.width() ?: 0f, 0.01f)
+        }
+        val drawn = requireNotNull(frame) { "The reference frame must be drawn in average mode" }
+        assertTrue("The frame ends above the readout row", drawn.bottom <= readoutBottom)
+        assertEquals("The frame is 4:3", drawn.width() * 3f / 4f, drawn.height(), 1f)
+        assertTrue("The frame top stays on screen", drawn.top >= 0f)
+        assertTrue(viewWidth > 0)
+    }
+
+    @Test fun meteringModeSurvivesRelaunch() {
+        onView(withText(R.string.slot_mode_spot)).perform(click())
+        onView(withText(R.string.slot_mode_average)).check(matches(isDisplayed()))
+        onView(withText(R.string.slot_mode_average)).perform(click())
+        onView(withText(R.string.slot_mode_average_plain)).check(matches(isDisplayed()))
+        instrumentation.runOnMainSync { activity.finish() }
+        instrumentation.waitForIdleSync()
+        activity = launchActivity()
+        onView(withText(R.string.slot_mode_average_plain)).check(matches(isDisplayed()))
+        onView(withText(R.string.slot_mode_spot)).check(doesNotExist())
+        assertEquals(MeteringOverlayView.Shape.NONE, overlayShape())
+        assertFalse(overlayShown())
+        onView(withText(R.string.slot_mode_average_plain)).perform(click())
+        onView(withText(R.string.slot_mode_spot)).check(matches(isDisplayed()))
+    }
+
+    private fun overlay(): MeteringOverlayView = activity.findViewById(1002)
+
+    private fun overlayShape(): MeteringOverlayView.Shape {
+        var shape: MeteringOverlayView.Shape? = null
+        instrumentation.runOnMainSync { shape = overlay().shape }
+        return requireNotNull(shape)
+    }
+
+    private fun overlayShown(): Boolean {
+        var shown = false
+        instrumentation.runOnMainSync { shown = overlay().isShown }
+        return shown
     }
 
     @Test fun twoFingerSwipeStepsTheApertureFromTheMainRow() {

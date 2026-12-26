@@ -18,8 +18,8 @@ class HudTypeScaleTest {
             HudTypeScale.CHIP + HudTypeScale.ADVICE)
     }
 
-    @Test fun sixChipsAndTheReadoutStayLegibleOnA480PixelWideFrame() {
-        assertEquals(6, HudTypeScale.CHIP_COUNT)
+    @Test fun sevenChipsAndTheReadoutStayLegibleOnA480PixelWideFrame() {
+        assertEquals(7, HudTypeScale.CHIP_COUNT)
         assertEquals(HudInput.slots.size, HudTypeScale.CHIP_COUNT)
         assertTrue(HudTypeScale.CHIP * HudTypeScale.CHIP_LABEL > 0.035f)
         assertTrue(HudTypeScale.CHIP * HudTypeScale.CHIP_VALUE > 0.05f)

@@ -40,6 +40,13 @@ internal object GlassKeyMap {
     /** Broadcasts the app listens for. Temple-button broadcasts are deliberately absent. */
     val broadcasts: List<String> = listOf(AI_START, TWO_FINGER_SWIPE_FORWARD, TWO_FINGER_SWIPE_BACK)
 
+    /**
+     * Receiver priority for those broadcasts, as in Rokid's own sample. The system
+     * starts the assistant from a receiver of [AI_START] too; an ordered broadcast
+     * calls receivers highest priority first, so the app must outrank it to abort.
+     */
+    const val RECEIVER_PRIORITY = 100
+
     /** +1 for a two-finger forward swipe, -1 for back, null for any other broadcast. */
     fun twoFingerDelta(action: String?): Int? = when (action) {
         TWO_FINGER_SWIPE_FORWARD -> 1
