@@ -18,8 +18,8 @@ class HudInputTest {
         assertEquals(order.size, HudTypeScale.CHIP_COUNT)
     }
 
-    @Test fun meteringModeStartsAtSpotAndCyclesOnEveryTap() {
-        assertEquals(MeteringMode.SPOT, HudNav().meteringMode)
+    @Test fun meteringModeStartsPlainAndCyclesOnEveryTap() {
+        assertEquals(MeteringMode.AVERAGE_PLAIN, HudNav().meteringMode)
         val index = order.indexOf(MainSlot.METERING_MODE)
         var nav = HudNav(mainIndex = index)
         val seen = mutableListOf(nav.meteringMode)
@@ -34,7 +34,11 @@ class HudInputTest {
             seen += nav.meteringMode
         }
         assertEquals(
-            listOf(MeteringMode.SPOT, MeteringMode.AVERAGE, MeteringMode.AVERAGE_PLAIN, MeteringMode.SPOT), seen
+            listOf(
+                MeteringMode.AVERAGE_PLAIN, MeteringMode.SPOT,
+                MeteringMode.AVERAGE, MeteringMode.AVERAGE_PLAIN
+            ),
+            seen
         )
         assertEquals(MeteringMode.AVERAGE_PLAIN, MeteringMode.AVERAGE.next())
         assertEquals(MeteringMode.SPOT, MeteringMode.AVERAGE_PLAIN.next())

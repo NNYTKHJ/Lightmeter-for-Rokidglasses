@@ -89,7 +89,7 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
 - 芯片行：`测光 · 测光方式 · ISO · 快门 · 光圈 · 补偿 · 校准`，共 7 个（`HudTypeScale.CHIP_COUNT = 7`）。
 - `HudInput.onMainStrip()` 对 `MainSlot.METERING_MODE` 单独处理：返回 `persist = true`，不置 `meter`，不进入调节。
-- 方式保存在 SharedPreferences 的 `metering_mode` 键中（枚举名），首次安装默认「点测」。老版本升级后没有这个键，也会落到「点测」。
+- 方式保存在 SharedPreferences 的 `metering_mode` 键中（枚举名），首次安装默认「平均（无框线）」。老版本升级后没有这个键，也会落到「平均（无框线）」，测光范围与 1.8.1 相同，且不画框。
 - 测光区域：`MeterCamera.measure(mode)` 把 `MeteringArea.fraction(mode)` 写入 `CONTROL_AE_REGIONS`。设备不支持测光区域时退回全局测光。
 - 第三种的芯片文字是「无框」。用户尚未在「无框」「净平均」「平均 / 无框两行」之间做最终选择，如有新要求改 `R.string.slot_mode_average_plain` 即可。
 

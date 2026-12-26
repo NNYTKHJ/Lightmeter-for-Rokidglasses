@@ -35,7 +35,7 @@ internal enum class CalibratePhase { FREEZE, OFFSET }
 
 internal data class HudNav(
     val priority: Priority = Priority.APERTURE,
-    val meteringMode: MeteringMode = MeteringMode.SPOT,
+    val meteringMode: MeteringMode = MeteringMode.AVERAGE_PLAIN,
     val mainIndex: Int = 0,
     val adjusting: AdjustField? = null,
     val calibratePhase: CalibratePhase = CalibratePhase.FREEZE,

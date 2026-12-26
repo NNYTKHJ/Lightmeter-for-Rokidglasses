@@ -187,8 +187,8 @@ class MainActivity : Activity() {
             it.name == preferences.getString("priority", Priority.APERTURE.name)
         }?.takeIf { it != Priority.NONE } ?: Priority.APERTURE)
         nav = nav.copy(meteringMode = MeteringMode.entries.firstOrNull {
-            it.name == preferences.getString(KEY_MODE, MeteringMode.SPOT.name)
-        } ?: MeteringMode.SPOT)
+            it.name == preferences.getString(KEY_MODE, MeteringMode.AVERAGE_PLAIN.name)
+        } ?: MeteringMode.AVERAGE_PLAIN)
     }
 
     private fun saveSettings() {
